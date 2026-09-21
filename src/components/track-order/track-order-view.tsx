@@ -420,9 +420,11 @@ export function TrackOrderView() {
                     </h4>
                   </div>
                   <p className="text-xs text-amber-800 dark:text-amber-300/90 leading-relaxed max-w-xl">
-                    Your articles are reserved. To verify your order and begin tailoring, please send your PKR{" "}
-                    <strong>{order.advanceAmount.toLocaleString()}</strong> bank / JazzCash deposit screenshot via
-                    WhatsApp.
+                    Your articles are reserved. To verify your order and begin tailoring, please send your{" "}
+                    <strong className="font-sans font-bold tabular-nums text-foreground">
+                      PKR {order.advanceAmount.toLocaleString()}
+                    </strong>{" "}
+                    bank / JazzCash deposit screenshot via WhatsApp.
                   </p>
                 </div>
                 <a
@@ -444,27 +446,27 @@ export function TrackOrderView() {
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
               <div className="p-3.5 bg-background border border-border/80 rounded-xs">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground block mb-1">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground block mb-1 font-medium">
                   Total Order Value
                 </span>
-                <span className="font-serif text-base font-bold text-foreground">
+                <span className="font-sans text-base sm:text-lg font-bold text-foreground tabular-nums tracking-tight">
                   PKR {order.totalAmount?.toLocaleString()}
                 </span>
               </div>
 
               <div className="p-3.5 bg-background border border-border/80 rounded-xs">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground block mb-1">
-                  Advance Payment (1,000)
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground block mb-1 font-medium">
+                  Advance Payment
                 </span>
-                <div className="flex items-center gap-1.5">
-                  <span className="font-serif text-base font-bold text-primary">
+                <div className="flex items-center gap-2">
+                  <span className="font-sans text-base sm:text-lg font-bold text-primary tabular-nums tracking-tight">
                     PKR {order.advanceAmount?.toLocaleString()}
                   </span>
                   <span
                     className={`text-[9px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded-xs ${
                       order.advancePaymentStatus === "verified"
-                        ? "bg-emerald-500/15 text-emerald-600"
-                        : "bg-amber-500/15 text-amber-600"
+                        ? "bg-emerald-500/15 text-emerald-600 border border-emerald-500/30"
+                        : "bg-amber-500/15 text-amber-600 border border-amber-500/30"
                     }`}
                   >
                     {order.advancePaymentStatus}
@@ -473,19 +475,19 @@ export function TrackOrderView() {
               </div>
 
               <div className="p-3.5 bg-background border border-border/80 rounded-xs">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground block mb-1">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground block mb-1 font-medium">
                   Remaining on Delivery (COD)
                 </span>
-                <span className="font-serif text-base font-bold text-foreground">
+                <span className="font-sans text-base sm:text-lg font-bold text-foreground tabular-nums tracking-tight">
                   PKR {order.remainingAmount?.toLocaleString()}
                 </span>
               </div>
 
               <div className="p-3.5 bg-background border border-border/80 rounded-xs">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground block mb-1">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground block mb-1 font-medium">
                   Estimated Delivery
                 </span>
-                <span className="text-xs font-semibold text-foreground block mt-0.5">
+                <span className="font-sans text-xs sm:text-sm font-semibold text-foreground block mt-0.5">
                   {order.deliveryEstimate || "3–5 business days"}
                 </span>
               </div>
@@ -519,14 +521,16 @@ export function TrackOrderView() {
                           Size: {it.size}
                         </span>
                         <span>&bull;</span>
-                        <span>Qty: {it.quantity}</span>
+                        <span>
+                          Qty: <span className="font-sans tabular-nums font-semibold">{it.quantity}</span>
+                        </span>
                       </div>
                     </div>
                   </div>
 
                   {it.itemTotal ? (
                     <div className="text-right shrink-0">
-                      <span className="font-serif text-xs sm:text-sm font-semibold text-foreground">
+                      <span className="font-sans text-xs sm:text-sm font-bold text-foreground tabular-nums">
                         PKR {it.itemTotal.toLocaleString()}
                       </span>
                     </div>

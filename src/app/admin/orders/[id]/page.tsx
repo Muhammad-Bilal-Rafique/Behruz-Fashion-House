@@ -184,13 +184,16 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
               <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-primary font-medium mb-1">
                 <span>ORDER DETAILS</span>
               </div>
-              <h1 className="font-serif text-2xl sm:text-3xl text-foreground font-normal tracking-tight">
-                Order #{orderNumber}
+              <h1 className="text-2xl sm:text-3xl text-foreground font-normal tracking-tight flex flex-wrap items-baseline gap-2">
+                <span className="font-serif">Order</span>
+                <span className="font-sans font-bold tracking-tight text-foreground tabular-nums">
+                  #{orderNumber}
+                </span>
               </h1>
               <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
-                <span className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-1 font-sans tabular-nums">
                   <Calendar className="w-3.5 h-3.5" />
-                  {formattedDate} at {formattedTime}
+                  <span>{formattedDate} at {formattedTime}</span>
                 </span>
                 <span>•</span>
                 <span className="font-mono text-[11px]">ID: {String(rawOrder._id)}</span>
@@ -225,7 +228,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base font-semibold flex items-center gap-2">
                     <ShoppingBag className="w-4 h-4 text-primary" />
-                    <span>Order Items ({items.length})</span>
+                    <span>Order Items (<span className="font-sans tabular-nums">{items.length}</span>)</span>
                   </CardTitle>
                   <span className="text-xs text-muted-foreground">
                     Historical purchase prices preserved
@@ -264,9 +267,9 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-muted border border-border font-mono">
                           Size: <strong className="text-foreground">{item.size}</strong>
                         </span>
-                        <span>Quantity: <strong className="text-foreground">{item.quantity}</strong></span>
+                        <span>Quantity: <strong className="text-foreground font-sans tabular-nums">{item.quantity}</strong></span>
                         <span>•</span>
-                        <span>Unit: <strong className="text-foreground">PKR {Number(item.price || 0).toLocaleString()}</strong></span>
+                        <span>Unit: <strong className="text-foreground font-sans tabular-nums">PKR {Number(item.price || 0).toLocaleString()}</strong></span>
                       </div>
                     </div>
 
@@ -304,7 +307,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
                 </div>
                 <div className="pt-2 border-t border-border flex justify-between text-sm font-bold">
                   <span className="text-foreground">Total Order Amount:</span>
-                  <span className="font-sans text-foreground tabular-nums">
+                  <span className="font-sans text-foreground tabular-nums font-bold">
                     PKR {(rawOrder.pricing?.total || 0).toLocaleString()}
                   </span>
                 </div>
@@ -434,7 +437,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
 
                 <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">Advance Required:</span>
-                  <span className="font-sans font-bold text-foreground">
+                  <span className="font-sans font-bold text-foreground tabular-nums">
                     PKR {advanceAmount.toLocaleString()}
                   </span>
                 </div>
