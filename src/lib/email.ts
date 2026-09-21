@@ -175,7 +175,7 @@ export async function sendOrderPlacedCustomerEmail(order: OrderEmailData): Promi
     const body = `
       <h2 style="font-size:18px;font-family:Georgia,serif;font-weight:400;margin:0 0 12px;color:#111827;">Thank You for Your Order, ${order.customer.name}!</h2>
       <p style="font-size:13px;line-height:1.6;color:#4b5563;margin:0 0 20px;">
-        Your order <strong style="color:#111827;">#${order.orderNumber}</strong> has been placed. To confirm your booking and start tailoring/processing, a mandatory advance payment of <strong style="color:#FF3154;">PKR ${order.pricing.advanceAmount.toLocaleString()}</strong> is required.
+        Your order <strong style="color:#111827;">#${order.orderNumber}</strong> has been placed. To confirm your booking and start processing, a mandatory advance payment of <strong style="color:#FF3154;">PKR ${order.pricing.advanceAmount.toLocaleString()}</strong> is required.
       </p>
 
       <!-- Advance Payment Instructions Box -->
@@ -370,7 +370,7 @@ export async function sendOrderConfirmedEmail(order: OrderEmailData): Promise<vo
         Dear ${order.customer.name}, we have successfully verified your advance payment of <strong style="color:#FF3154;">PKR ${order.pricing.advanceAmount.toLocaleString()}</strong> for Order <strong style="color:#111827;">#${order.orderNumber}</strong>.
       </p>
       <p style="font-size:13px;line-height:1.6;color:#4b5563;margin:0 0 20px;">
-        Your couture pieces are now officially confirmed and are being prepared/tailored with utmost precision. Remaining balance payable upon delivery (COD): <strong>PKR ${order.pricing.remainingAmount.toLocaleString()}</strong>.
+        Your pieces are now officially confirmed and are being processed. Remaining balance payable upon delivery (COD): <strong>PKR ${order.pricing.remainingAmount.toLocaleString()}</strong>.
       </p>
     `;
 

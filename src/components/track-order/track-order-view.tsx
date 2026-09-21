@@ -11,7 +11,7 @@ import {
   Truck,
   AlertCircle,
   PackageCheck,
-  Scissors,
+  Package,
   Copy,
   Check,
   CreditCard,
@@ -134,7 +134,7 @@ export function TrackOrderView() {
   const statusSteps = [
     { key: "awaiting_advance", label: "Awaiting Advance", icon: Clock },
     { key: "confirmed", label: "Confirmed", icon: ShieldCheck },
-    { key: "processing", label: "Tailoring & Crafting", icon: Scissors },
+    { key: "processing", label: "Processing", icon: Package },
     { key: "dispatched", label: "Dispatched", icon: Truck },
     { key: "delivered", label: "Delivered", icon: PackageCheck },
   ];
@@ -177,7 +177,7 @@ export function TrackOrderView() {
           Track Your Order
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground mt-3 font-light leading-relaxed">
-          Follow your luxury couture pieces from bespoke tailoring to doorstep delivery across Pakistan and worldwide.
+          Follow your order from advance verification and processing to doorstep delivery across Pakistan and worldwide.
         </p>
       </div>
 
@@ -331,7 +331,7 @@ export function TrackOrderView() {
                   </span>
                 ) : order.orderStatus === "processing" ? (
                   <span className="inline-block px-3 py-1 text-xs font-semibold uppercase tracking-wider bg-indigo-600 text-white rounded-xs">
-                    In Tailoring
+                    Processing
                   </span>
                 ) : order.orderStatus === "confirmed" ? (
                   <span className="inline-block px-3 py-1 text-xs font-semibold uppercase tracking-wider bg-[#FF3154] text-white rounded-xs">
@@ -420,7 +420,7 @@ export function TrackOrderView() {
                     </h4>
                   </div>
                   <p className="text-xs text-amber-800 dark:text-amber-300/90 leading-relaxed max-w-xl">
-                    Your articles are reserved. To verify your order and begin tailoring, please send your{" "}
+                    Your articles are reserved. To verify your order and begin processing, please send your{" "}
                     <strong className="font-sans font-bold tabular-nums text-foreground">
                       PKR {order.advanceAmount.toLocaleString()}
                     </strong>{" "}
