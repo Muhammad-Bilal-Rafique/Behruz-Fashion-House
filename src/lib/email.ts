@@ -154,7 +154,7 @@ export async function sendOrderPlacedCustomerEmail(order: OrderEmailData): Promi
       `Hello Behruz Fashion House, I have placed Order #${order.orderNumber}. Here is my PKR ${order.pricing.advanceAmount.toLocaleString()} advance payment proof.`
     );
     const waLink = `https://wa.me/${waNumber}?text=${waText}`;
-    const trackingLink = `${appUrl}/track-order`;
+    const trackingLink = `${appUrl}/track-order?order=${encodeURIComponent(order.orderNumber)}&phone=${encodeURIComponent(order.customer.phone || "")}`;
 
     const itemsHtml = order.items
       .map(

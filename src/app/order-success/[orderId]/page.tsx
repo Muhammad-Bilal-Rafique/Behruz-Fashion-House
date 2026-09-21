@@ -656,6 +656,12 @@ export default function OrderSuccessPage({
           {/* Navigation Links */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <Link
+              href={`/track-order?order=${encodeURIComponent(order.orderNumber)}&phone=${encodeURIComponent(order.customer.phone || "")}`}
+              className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 text-xs uppercase tracking-[0.2em] font-medium bg-primary text-white hover:bg-primary/90 transition-colors shadow-xs"
+            >
+              <span>Track Order Status</span>
+            </Link>
+            <Link
               href="/shop"
               className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 text-xs uppercase tracking-[0.2em] font-medium text-foreground border border-border hover:border-foreground transition-colors"
             >
