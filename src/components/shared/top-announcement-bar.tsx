@@ -13,15 +13,16 @@ interface AnnouncementItem {
 
 const ANNOUNCEMENTS: AnnouncementItem[] = [
   {
+    icon: Globe,
+    text: "For international order 📦 please place your order via WhatsApp +923354623733",
+    href: "https://wa.me/923354623733?text=Hello%20Behruz%20Fashion%20House%2C%20I%20would%20like%20to%20place%20an%20international%20order.",
+    isExternal: true,
+  },
+  {
     icon: Phone,
     text: "Order & Inquiries: +92 335 462 3733",
     href: "https://wa.me/923354623733?text=Hello%20Behruz%20Fashion%20House%2C%20I%20would%20like%20to%20inquire%20about%20your%20articles.",
     isExternal: true,
-  },
-  {
-    icon: Globe,
-    text: "Worldwide Express Delivery Available",
-    href: "/shipping-policy",
   },
   {
     icon: CreditCard,
