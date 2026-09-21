@@ -21,6 +21,12 @@ import {
   RotateCcw,
   Loader2,
   Percent,
+  Palette,
+  Search,
+  Check,
+  FolderPlus,
+  FolderSymlink,
+  Sparkles,
 } from "lucide-react";
 
 import {
@@ -40,6 +46,43 @@ import { calculateDiscountPercentage } from "@/lib/utils";
 import { compressImage } from "@/lib/image-compression";
 import { safeParseApiResponse, getFriendlyErrorMessage } from "@/lib/api-helpers";
 
+export interface ProductGroupSummary {
+  productGroupId: string;
+  name: string;
+  fabric: string;
+  description: string;
+  originalPrice: number;
+  discountedPrice: number;
+  sizes: string[];
+  coverImage?: string;
+  variantCount: number;
+  colors: string[];
+  latestCreatedAt: string;
+}
+
+export const COLOR_PRESETS = [
+  "Maroon",
+  "Emerald Green",
+  "Royal Blue",
+  "Black",
+  "Navy Blue",
+  "Dusty Pink",
+  "Rust",
+  "Plum",
+  "Olive Green",
+  "Ivory",
+  "Teal",
+  "Burgundy",
+  "Gold",
+  "Mustard",
+  "White",
+] as const;
+
+function generateGroupId(_seedName?: string) {
+  const rand = Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 6);
+  return `grp_${rand}`;
+}
+
 export interface ProductFormData {
   name: string;
   originalPrice: string;
@@ -49,6 +92,8 @@ export interface ProductFormData {
   sizes: string[];
   status: "active" | "draft";
   isFeatured: boolean;
+  productGroupId: string;
+  color: string;
 }
 
 export interface UploadedImage {
@@ -61,6 +106,15 @@ const AVAILABLE_SIZES = ["S", "M", "L", "XL"] as const;
 
 export function AddProductForm() {
   const router = useRouter();
+
+  // Product Grouping & Color variant state
+  const [groupMode, setGroupMode] = useState<"new" | "existing">("new");
+  const [existingGroups, setExistingGroups] = useState<ProductGroupSummary[]>([]);
+  const [isLoadingGroups, setIsLoadingGroups] = useState(false);
+  const [selectedGroupId, setSelectedGroupId] = useState<string>("");
+  const [groupSearchQuery, setGroupSearchQuery] = useState<string>("");
+  const [autoFilledNotice, setAutoFilledNotice] = useState<string | null>(null);
+  const [currentGroupId, setCurrentGroupId] = useState<string>(() => generateGroupId());
 
   // Local state for images & drag-drop
   const [images, setImages] = useState<UploadedImage[]>([]);
@@ -75,6 +129,27 @@ export function AddProductForm() {
     L: 5,
     XL: 5,
   });
+
+  // Fetch existing product groups for the "Select existing group" mode
+  useEffect(() => {
+    async function loadGroups() {
+      try {
+        setIsLoadingGroups(true);
+        const res = await fetch("/api/admin/product-groups");
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && Array.isArray(data.groups)) {
+            setExistingGroups(data.groups);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load product groups:", err);
+      } finally {
+        setIsLoadingGroups(false);
+      }
+    }
+    loadGroups();
+  }, []);
 
   // React Hook Form initialization
   const {
@@ -95,6 +170,8 @@ export function AddProductForm() {
       sizes: [],
       status: "active",
       isFeatured: false,
+      productGroupId: currentGroupId,
+      color: "",
     },
     mode: "onBlur",
   });
@@ -107,6 +184,8 @@ export function AddProductForm() {
   const watchedSizes = watch("sizes") || [];
   const watchedStatus = watch("status");
   const watchedIsFeatured = watch("isFeatured");
+  const watchedColor = watch("color");
+  const watchedProductGroupId = watch("productGroupId");
 
   const origPriceNum = Number(watchedOriginalPrice) || 0;
   const discPriceNum = Number(watchedDiscountedPrice) || 0;
@@ -209,12 +288,71 @@ export function AddProductForm() {
     handleFiles(e.dataTransfer.files);
   };
 
+  // Switch to new group mode
+  const handleSelectNewGroupMode = () => {
+    setGroupMode("new");
+    setSelectedGroupId("");
+    setAutoFilledNotice(null);
+    const freshId = generateGroupId();
+    setCurrentGroupId(freshId);
+    setValue("productGroupId", freshId, { shouldValidate: true });
+  };
+
+  // Switch to existing group and auto-fill design details
+  const handleSelectExistingGroup = (group: ProductGroupSummary) => {
+    setGroupMode("existing");
+    setSelectedGroupId(group.productGroupId);
+    setCurrentGroupId(group.productGroupId);
+    setValue("productGroupId", group.productGroupId, { shouldValidate: true });
+
+    // Auto-fill common design fields from existing group
+    setValue("name", group.name, { shouldValidate: true });
+    if (group.fabric) {
+      setValue("fabric", group.fabric, { shouldValidate: true });
+    }
+    if (group.description) {
+      setValue("description", group.description, { shouldValidate: true });
+    }
+    if (group.originalPrice > 0) {
+      setValue("originalPrice", String(group.originalPrice), { shouldValidate: true });
+    }
+    if (group.discountedPrice > 0) {
+      setValue("discountedPrice", String(group.discountedPrice), { shouldValidate: true });
+    }
+    if (group.sizes && group.sizes.length > 0) {
+      setValue("sizes", group.sizes, { shouldValidate: true });
+    }
+
+    setAutoFilledNotice(
+      `Design details auto-loaded from "${group.name}". Specify your new color variant name and upload photos below.`
+    );
+    toast.info(`Loaded design "${group.name}"`, {
+      description: `Existing colors in this design: ${group.colors.join(", ") || "None listed"}. Specify your new color variant below.`,
+    });
+  };
+
   // Reset form and images
   const handleReset = () => {
     images.forEach((img) => URL.revokeObjectURL(img.previewUrl));
     setImages([]);
     setImageError(null);
-    reset();
+    const freshId = generateGroupId();
+    setCurrentGroupId(freshId);
+    setGroupMode("new");
+    setSelectedGroupId("");
+    setAutoFilledNotice(null);
+    reset({
+      name: "",
+      originalPrice: "",
+      discountedPrice: "",
+      fabric: "",
+      description: "",
+      sizes: [],
+      status: "active",
+      isFeatured: false,
+      productGroupId: freshId,
+      color: "",
+    });
     toast.info("Form reset to default values.");
   };
 
@@ -224,6 +362,16 @@ export function AddProductForm() {
 
     const origPrice = Number(data.originalPrice);
     const discPrice = Number(data.discountedPrice);
+
+    if (!data.name.trim()) {
+      toast.error("Please enter a product name.");
+      return;
+    }
+
+    if (!data.color || !data.color.trim()) {
+      toast.error("Please specify a color variant name (e.g. Maroon, Emerald Green).");
+      return;
+    }
 
     if (isNaN(origPrice) || origPrice <= 0) {
       toast.error("Please enter a valid positive original price.");
@@ -257,8 +405,12 @@ export function AddProductForm() {
     try {
       setIsUploading(true);
 
+      const effectiveGroupId = (data.productGroupId || currentGroupId || generateGroupId()).trim();
+
       const formData = new FormData();
       formData.append("name", data.name.trim());
+      formData.append("productGroupId", effectiveGroupId);
+      formData.append("color", data.color.trim());
       formData.append("originalPrice", String(origPrice));
       formData.append("discountedPrice", String(discPrice));
       formData.append("fabric", (data.fabric || "").trim());
@@ -297,11 +449,40 @@ export function AddProductForm() {
       // Cleanup local preview URLs
       images.forEach((img) => URL.revokeObjectURL(img.previewUrl));
       setImages([]);
-      reset();
+      const freshId = generateGroupId();
+      setCurrentGroupId(freshId);
+      setGroupMode("new");
+      setSelectedGroupId("");
+      setAutoFilledNotice(null);
+      reset({
+        name: "",
+        originalPrice: "",
+        discountedPrice: "",
+        fabric: "",
+        description: "",
+        sizes: [],
+        status: "active",
+        isFeatured: false,
+        productGroupId: freshId,
+        color: "",
+      });
       setSizeStockMap({ S: 5, M: 5, L: 5, XL: 5 });
 
+      // Refresh groups list in background
+      try {
+        const groupsRes = await fetch("/api/admin/product-groups");
+        if (groupsRes.ok) {
+          const groupsData = await groupsRes.json();
+          if (groupsData.success && Array.isArray(groupsData.groups)) {
+            setExistingGroups(groupsData.groups);
+          }
+        }
+      } catch {
+        // Ignore background refresh error
+      }
+
       toast.success("Product added successfully!", {
-        description: `"${result.product.name}" is now saved in your catalogue.`,
+        description: `"${result.product.name}" (${data.color.trim()}) is now saved in your catalogue.`,
         duration: 5000,
       });
     } catch (err: any) {
@@ -376,12 +557,303 @@ export function AddProductForm() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Form Fields (8 cols) */}
         <div className="lg:col-span-8 space-y-6">
-          {/* SECTION 1 — BASIC INFORMATION & PRICING */}
+          {/* SECTION 1 — DESIGN GROUP & COLOR VARIANT */}
+          <Card className="border border-border bg-card shadow-xs">
+            <CardHeader className="p-6 pb-4">
+              <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-primary font-semibold">
+                <Layers className="w-3.5 h-3.5" />
+                <span>Section 1: Design & Color Variant</span>
+              </div>
+              <CardTitle className="text-xl font-serif font-normal tracking-tight text-foreground">
+                Design Grouping & Color
+              </CardTitle>
+              <CardDescription className="text-xs text-muted-foreground">
+                Choose whether to create a new design collection or add a new color variant to an existing design.
+              </CardDescription>
+            </CardHeader>
+            <Separator />
+            <CardContent className="p-6 space-y-6">
+              {/* Mode Toggle Buttons */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={handleSelectNewGroupMode}
+                  className={`p-4 rounded-xs border text-left cursor-pointer transition-all flex flex-col justify-between ${
+                    groupMode === "new"
+                      ? "border-primary bg-primary/[0.04] text-foreground ring-1 ring-primary shadow-xs"
+                      : "border-border bg-background hover:bg-muted/40 text-muted-foreground"
+                  }`}
+                >
+                  <div className="flex items-center justify-between w-full mb-2">
+                    <div className="flex items-center gap-2">
+                      <FolderPlus className="w-4 h-4 text-primary" />
+                      <span className="text-xs font-semibold uppercase tracking-wider text-foreground">
+                        Create New Design
+                      </span>
+                    </div>
+                    {groupMode === "new" && (
+                      <span className="w-2 h-2 rounded-full bg-primary inline-block" />
+                    )}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    Brand new article. Generates a fresh product group ID for this design and future color variants.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setGroupMode("existing")}
+                  className={`p-4 rounded-xs border text-left cursor-pointer transition-all flex flex-col justify-between ${
+                    groupMode === "existing"
+                      ? "border-primary bg-primary/[0.04] text-foreground ring-1 ring-primary shadow-xs"
+                      : "border-border bg-background hover:bg-muted/40 text-muted-foreground"
+                  }`}
+                >
+                  <div className="flex items-center justify-between w-full mb-2">
+                    <div className="flex items-center gap-2">
+                      <FolderSymlink className="w-4 h-4 text-primary" />
+                      <span className="text-xs font-semibold uppercase tracking-wider text-foreground">
+                        Add Color to Existing Design
+                      </span>
+                    </div>
+                    {groupMode === "existing" && (
+                      <span className="w-2 h-2 rounded-full bg-primary inline-block" />
+                    )}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    Select an existing design. Automatically shares its group ID and auto-fills base details.
+                  </p>
+                </button>
+              </div>
+
+              {/* Mode A: New Group display */}
+              {groupMode === "new" && (
+                <div className="p-3.5 rounded-xs bg-muted/20 border border-border/80 flex items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="text-muted-foreground">Assigned Group ID:</span>
+                    <code className="font-mono text-[11px] font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-xs">
+                      {currentGroupId}
+                    </code>
+                  </div>
+                  <span className="text-[11px] text-muted-foreground">New Design Collection</span>
+                </div>
+              )}
+
+              {/* Mode B: Existing Group Selection */}
+              {groupMode === "existing" && (
+                <div className="space-y-3 p-4 rounded-xs bg-muted/20 border border-border/80">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs font-semibold uppercase tracking-wider text-foreground">
+                      Select Existing Design ({existingGroups.length} available)
+                    </Label>
+                    {selectedGroupId && (
+                      <span className="text-[11px] font-mono text-primary font-semibold">
+                        Group ID: {selectedGroupId}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Search Existing Groups */}
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                    <Input
+                      placeholder="Search design by name, fabric, or existing color..."
+                      value={groupSearchQuery}
+                      onChange={(e) => setGroupSearchQuery(e.target.value)}
+                      className="pl-9 text-xs h-9 bg-background"
+                    />
+                  </div>
+
+                  {/* Existing Designs Scrollable List */}
+                  {isLoadingGroups ? (
+                    <div className="py-8 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                      <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                      <span>Loading design groups...</span>
+                    </div>
+                  ) : existingGroups.filter((g) => {
+                      if (!groupSearchQuery.trim()) return true;
+                      const q = groupSearchQuery.toLowerCase();
+                      return (
+                        g.name.toLowerCase().includes(q) ||
+                        (g.fabric && g.fabric.toLowerCase().includes(q)) ||
+                        g.colors.some((c) => c.toLowerCase().includes(q))
+                      );
+                    }).length === 0 ? (
+                    <div className="py-6 text-center text-xs text-muted-foreground">
+                      No design groups match "{groupSearchQuery}".
+                    </div>
+                  ) : (
+                    <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+                      {existingGroups
+                        .filter((g) => {
+                          if (!groupSearchQuery.trim()) return true;
+                          const q = groupSearchQuery.toLowerCase();
+                          return (
+                            g.name.toLowerCase().includes(q) ||
+                            (g.fabric && g.fabric.toLowerCase().includes(q)) ||
+                            g.colors.some((c) => c.toLowerCase().includes(q))
+                          );
+                        })
+                        .map((g) => {
+                          const isSelected = selectedGroupId === g.productGroupId;
+                          return (
+                            <div
+                              key={g.productGroupId}
+                              onClick={() => handleSelectExistingGroup(g)}
+                              className={`p-3 rounded-xs border flex items-center justify-between gap-3 cursor-pointer transition-all ${
+                                isSelected
+                                ? "border-primary bg-primary/[0.08] ring-1 ring-primary shadow-2xs"
+                                : "border-border bg-background hover:border-primary/50 hover:bg-muted/30"
+                              }`}
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                {/* Thumbnail */}
+                                <div className="w-10 h-12 rounded-xs overflow-hidden bg-muted shrink-0 border border-border/60 relative">
+                                  {g.coverImage ? (
+                                    <img
+                                      src={g.coverImage}
+                                      alt={g.name}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full flex items-center justify-center text-[9px] text-muted-foreground">
+                                      No Pic
+                                    </div>
+                                  )}
+                                </div>
+                                {/* Details */}
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs font-semibold text-foreground truncate">
+                                      {g.name}
+                                    </span>
+                                    {g.fabric && (
+                                      <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.2 rounded-xs">
+                                        {g.fabric}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                                    <span className="text-[11px] font-bold text-foreground">
+                                      PKR {g.discountedPrice.toLocaleString()}
+                                    </span>
+                                    <span className="text-[10px] text-muted-foreground">
+                                      • {g.variantCount} {g.variantCount === 1 ? "color" : "colors"}
+                                    </span>
+                                    {g.colors.length > 0 && (
+                                      <span className="text-[10px] text-muted-foreground truncate max-w-[200px]">
+                                        ({g.colors.join(", ")})
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Select Indicator */}
+                              <div className="shrink-0">
+                                {isSelected ? (
+                                  <span className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center shadow-xs">
+                                    <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                                  </span>
+                                ) : (
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="text-[11px] h-7 px-2.5"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleSelectExistingGroup(g);
+                                    }}
+                                  >
+                                    Select
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  )}
+
+                  {/* Auto-filled banner */}
+                  {autoFilledNotice && (
+                    <div className="p-3 rounded-xs bg-emerald-50 text-emerald-800 text-xs border border-emerald-200 flex items-start gap-2">
+                      <Sparkles className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <p className="leading-relaxed">{autoFilledNotice}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <Separator />
+
+              {/* Color Variant Input */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="product-color" className="flex items-center gap-1.5">
+                    <Palette className="w-3.5 h-3.5 text-primary" />
+                    <span>Color Variant Name</span>
+                    <span className="text-primary">*</span>
+                  </Label>
+                  {errors.color && (
+                    <span className="text-xs text-red-600 flex items-center gap-1">
+                      <AlertCircle className="w-3 h-3" />
+                      {errors.color.message}
+                    </span>
+                  )}
+                </div>
+                <Input
+                  id="product-color"
+                  placeholder="e.g. Emerald Green, Maroon, Jet Black, Dusty Pink, Ivory"
+                  {...register("color", {
+                    required: "Color variant name is required.",
+                    minLength: {
+                      value: 2,
+                      message: "Color must be at least 2 characters.",
+                    },
+                  })}
+                  className={errors.color ? "border-red-500 focus-visible:ring-red-500" : ""}
+                />
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Enter the specific color for this article. All colors sharing this design group appear together in the shop catalogue.
+                </p>
+
+                {/* Popular Color Chips */}
+                <div className="space-y-1.5 pt-1">
+                  <span className="text-[11px] text-muted-foreground font-medium block">
+                    Quick Select Popular Shades:
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {COLOR_PRESETS.map((preset) => {
+                      const isSelected = watchedColor === preset;
+                      return (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setValue("color", preset, { shouldValidate: true, shouldDirty: true })}
+                          className={`text-[11px] px-2.5 py-1 rounded-xs border transition-all cursor-pointer ${
+                            isSelected
+                              ? "bg-primary text-primary-foreground border-primary font-semibold shadow-2xs"
+                              : "bg-muted/40 hover:bg-muted text-foreground border-border/70"
+                          }`}
+                        >
+                          {preset}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* SECTION 2 — BASIC INFORMATION & PRICING */}
           <Card className="border border-border bg-card shadow-xs">
             <CardHeader className="p-6 pb-4">
               <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-primary font-semibold">
                 <Tag className="w-3.5 h-3.5" />
-                <span>Section 1</span>
+                <span>Section 2: Basic Info & Pricing</span>
               </div>
               <CardTitle className="text-xl font-serif font-normal tracking-tight text-foreground">
                 Basic Information & Pricing
@@ -999,19 +1471,33 @@ export function AddProductForm() {
                   </span>
                 )}
 
-                {/* Fabric tag overlay if present */}
-                {watchedFabric && (
-                  <div className="absolute bottom-2 left-2 bg-black/70 backdrop-blur-xs text-white text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-xs">
-                    {watchedFabric}
-                  </div>
-                )}
+                {/* Bottom Badges: Color & Fabric */}
+                <div className="absolute bottom-2 left-2 flex items-center gap-1.5 flex-wrap pointer-events-none max-w-[85%]">
+                  {watchedColor && (
+                    <div className="bg-background/90 text-foreground backdrop-blur-xs text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-xs font-semibold shadow-2xs border border-border/60">
+                      {watchedColor}
+                    </div>
+                  )}
+                  {watchedFabric && (
+                    <div className="bg-black/70 backdrop-blur-xs text-white text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-xs">
+                      {watchedFabric}
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Product Info Simulation */}
               <div className="space-y-2">
-                <h4 className="font-serif text-base text-foreground font-normal tracking-tight line-clamp-1">
-                  {watchedName || "Product Name Preview"}
-                </h4>
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="font-serif text-base text-foreground font-normal tracking-tight line-clamp-1">
+                    {watchedName || "Product Name Preview"}
+                  </h4>
+                  {watchedColor && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-xs bg-muted text-foreground border border-border/80 shrink-0 font-medium">
+                      {watchedColor}
+                    </span>
+                  )}
+                </div>
 
                 {/* Pricing row */}
                 <div className="flex items-baseline gap-2 flex-wrap">

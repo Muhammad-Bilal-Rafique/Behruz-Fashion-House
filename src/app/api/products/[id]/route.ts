@@ -58,6 +58,8 @@ export async function GET(
       category: p.category,
       isFeatured: Boolean(p.isFeatured),
       status: p.status,
+      productGroupId: p.productGroupId || "",
+      color: p.color || "",
       createdAt: p.createdAt,
     };
 

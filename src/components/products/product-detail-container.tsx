@@ -86,6 +86,8 @@ export function ProductDetailContainer({
         images: Array.isArray(p.images) ? p.images : [],
         status: p.status || "active",
         isFeatured: Boolean(p.isFeatured),
+        color: p.color || "",
+        productGroupId: p.productGroupId || "",
       });
 
       // Fetch active related products (strictly limited to 4, excluding current product)

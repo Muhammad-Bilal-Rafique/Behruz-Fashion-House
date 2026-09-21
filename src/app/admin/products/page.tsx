@@ -77,7 +77,7 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
       .sort({ createdAt: -1 })
       .skip((page - 1) * ITEMS_PER_PAGE)
       .limit(ITEMS_PER_PAGE)
-      .select("name originalPrice discountedPrice description sizes sizeStock images status isFeatured createdAt")
+      .select("name originalPrice discountedPrice description fabric sizes sizeStock images status isFeatured productGroupId color createdAt")
       .lean();
 
     // 5. Serialize safely for Client Component props
@@ -87,6 +87,9 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
       originalPrice: Number(doc.originalPrice ?? doc.price ?? 0),
       discountedPrice: Number(doc.discountedPrice ?? doc.price ?? doc.originalPrice ?? 0),
       description: doc.description || "",
+      fabric: doc.fabric || "",
+      productGroupId: doc.productGroupId || "",
+      color: doc.color || "",
       sizes: Array.isArray(doc.sizes) ? doc.sizes : [],
       sizeStock: Array.isArray(doc.sizeStock)
         ? doc.sizeStock.map((s: any) => ({ size: String(s.size), stock: Number(s.stock) || 0 }))

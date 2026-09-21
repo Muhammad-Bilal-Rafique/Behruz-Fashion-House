@@ -33,6 +33,8 @@ interface EditFormData {
   discountedPrice: string;
   description: string;
   fabric?: string;
+  productGroupId?: string;
+  color: string;
   sizes: string[];
   status: "active" | "draft";
   isFeatured: boolean;
@@ -67,6 +69,8 @@ export function EditProductForm({ product }: EditProductFormProps) {
       discountedPrice: String(product.discountedPrice),
       description: product.description,
       fabric: product.fabric || "",
+      productGroupId: product.productGroupId || "",
+      color: product.color || "",
       sizes: product.sizes,
       status: product.status,
       isFeatured: product.isFeatured,
@@ -131,6 +135,11 @@ export function EditProductForm({ product }: EditProductFormProps) {
       return;
     }
 
+    if (!data.color || !data.color.trim()) {
+      toast.error("Color variant name is required.");
+      return;
+    }
+
     try {
       setIsSubmitting(true);
 
@@ -145,6 +154,8 @@ export function EditProductForm({ product }: EditProductFormProps) {
         discountedPrice: discPrice,
         description: data.description.trim(),
         fabric: (data.fabric || "").trim(),
+        color: data.color.trim(),
+        productGroupId: (data.productGroupId || product.productGroupId || "").trim(),
         sizes: data.sizes,
         sizeStock: sizeStockArray,
         status: data.status,
@@ -227,6 +238,43 @@ export function EditProductForm({ product }: EditProductFormProps) {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Design Grouping & Color */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 rounded-xs bg-muted/20 border border-border/70">
+                {/* Color Variant */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="color" className="text-xs font-semibold text-foreground">
+                    Color Variant <span className="text-primary">*</span>
+                  </Label>
+                  <Input
+                    id="color"
+                    {...register("color", { required: "Color variant is required" })}
+                    placeholder="e.g. Maroon, Emerald Green, Black..."
+                    className="rounded-xs text-xs h-9 bg-background"
+                  />
+                  {errors.color && (
+                    <span className="text-[11px] text-red-600 font-medium">
+                      {errors.color.message}
+                    </span>
+                  )}
+                </div>
+
+                {/* Product Group ID */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="productGroupId" className="text-xs font-semibold text-foreground">
+                    Design Group ID <span className="text-primary">*</span>
+                  </Label>
+                  <Input
+                    id="productGroupId"
+                    {...register("productGroupId", { required: "Group ID is required" })}
+                    placeholder="e.g. grp_design_123"
+                    className="rounded-xs text-xs h-9 font-mono bg-background"
+                  />
+                  <p className="text-[10px] text-muted-foreground">
+                    Variants with the same Group ID appear together in the shop.
+                  </p>
+                </div>
+              </div>
+
               {/* Product Name */}
               <div className="space-y-1.5">
                 <Label htmlFor="name" className="text-xs font-semibold text-foreground">

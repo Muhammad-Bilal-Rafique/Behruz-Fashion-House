@@ -42,6 +42,8 @@ export interface ProductDetailData {
   images: ProductDetailImage[];
   status: "active" | "draft";
   isFeatured?: boolean;
+  color?: string;
+  productGroupId?: string;
 }
 
 interface ProductDetailViewProps {
@@ -370,14 +372,24 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         {/* RIGHT: Product Information (5 cols on desktop)          */}
         {/* ======================================================== */}
         <div className="lg:col-span-5 space-y-6">
-          {/* Product Name */}
+          {/* Product Name & Badges */}
           <div>
-            {product.fabric && product.fabric.trim() && (
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-widest uppercase px-2.5 py-1 mb-2.5 bg-muted text-foreground/80 rounded-xs border border-border/60">
-                <Sparkles className="w-3 h-3 text-[#FF3154]" />
-                Fabric: {product.fabric}
-              </span>
-            )}
+            <div className="flex flex-wrap items-center gap-2 mb-2.5">
+              {product.fabric && product.fabric.trim() && (
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-widest uppercase px-2.5 py-1 bg-muted text-foreground/80 rounded-xs border border-border/60">
+                  <Sparkles className="w-3 h-3 text-[#FF3154]" />
+                  Fabric: {product.fabric}
+                </span>
+              )}
+              {product.color &&
+                product.color.trim() &&
+                !/^(color\s*\d+|standard|default|none|n\/a)$/i.test(product.color.trim()) && (
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-widest uppercase px-2.5 py-1 bg-muted text-foreground/80 rounded-xs border border-border/60">
+                    <span className="w-2 h-2 rounded-full bg-[#FF3154]" />
+                    Color: {product.color}
+                  </span>
+                )}
+            </div>
             <h1 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-normal text-foreground tracking-tight leading-tight">
               {product.name}
             </h1>

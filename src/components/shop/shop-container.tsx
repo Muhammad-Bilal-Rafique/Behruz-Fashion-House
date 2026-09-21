@@ -10,7 +10,16 @@ import { ShopEmptyState, ShopErrorState } from "./shop-states";
 import { ShopBenefits } from "./shop-benefits";
 import { ShopPagination } from "./shop-pagination";
 
-const ITEMS_PER_PAGE = 12;
+const GROUPS_PER_PAGE = 8;
+
+interface ProductGroup {
+  productGroupId: string;
+  variants: ShopProduct[];
+  latestCreatedAt: number;
+  minPrice: number;
+  maxPrice: number;
+  isFeatured: boolean;
+}
 
 interface ShopContainerProps {
   initialProducts?: ShopProduct[];
@@ -91,7 +100,7 @@ export function ShopContainer({ initialProducts }: ShopContainerProps = {}) {
     }
   }, [fetchProducts, initialProducts]);
 
-  // Filter active products by Featured (when selected) and Search Query (name, description, fabric)
+  // Filter active products by Featured (when selected) and Search Query (name, description, fabric, color)
   const filteredProducts = useMemo(() => {
     let result = products;
 
@@ -119,45 +128,82 @@ export function ShopContainer({ initialProducts }: ShopContainerProps = {}) {
         typeof product.description === "string" &&
         product.description.toLowerCase().includes(trimmedQuery);
 
-      return nameMatch || fabricMatch || descMatch;
+      // 4. Match color variant
+      const colorMatch =
+        typeof product.color === "string" &&
+        product.color.toLowerCase().includes(trimmedQuery);
+
+      return nameMatch || fabricMatch || descMatch || colorMatch;
     });
   }, [products, searchQuery, sortBy]);
 
-  // Sort filtered active products using discountedPrice (actual selling price)
-  const sortedProducts = useMemo(() => {
-    const items = [...filteredProducts];
+  // Group matching products by productGroupId and sort both groups and inner color variants
+  const sortedGroups = useMemo(() => {
+    const groupMap = new Map<string, ProductGroup>();
+
+    for (const p of filteredProducts) {
+      const groupId = p.productGroupId || p._id;
+      const price = Number(p.discountedPrice || p.originalPrice || 0);
+      const time = new Date(p.createdAt).getTime();
+
+      if (!groupMap.has(groupId)) {
+        groupMap.set(groupId, {
+          productGroupId: groupId,
+          variants: [],
+          latestCreatedAt: time,
+          minPrice: price,
+          maxPrice: price,
+          isFeatured: Boolean(p.isFeatured),
+        });
+      }
+
+      const group = groupMap.get(groupId)!;
+      group.variants.push(p);
+      if (time > group.latestCreatedAt) group.latestCreatedAt = time;
+      if (price < group.minPrice) group.minPrice = price;
+      if (price > group.maxPrice) group.maxPrice = price;
+      if (p.isFeatured) group.isFeatured = true;
+    }
+
+    // Sort variants within each design group (e.g. oldest creation first or color name)
+    for (const group of groupMap.values()) {
+      group.variants.sort((a, b) => {
+        const timeA = new Date(a.createdAt).getTime();
+        const timeB = new Date(b.createdAt).getTime();
+        if (timeA !== timeB) return timeA - timeB;
+        return (a.color || "").localeCompare(b.color || "");
+      });
+    }
+
+    const groups = Array.from(groupMap.values());
 
     switch (sortBy) {
       case "price-asc":
-        return items.sort(
-          (a, b) =>
-            Number(a.discountedPrice || a.originalPrice || 0) -
-            Number(b.discountedPrice || b.originalPrice || 0)
-        );
+        return groups.sort((a, b) => a.minPrice - b.minPrice);
 
       case "price-desc":
-        return items.sort(
-          (a, b) =>
-            Number(b.discountedPrice || b.originalPrice || 0) -
-            Number(a.discountedPrice || a.originalPrice || 0)
-        );
+        return groups.sort((a, b) => b.maxPrice - a.maxPrice);
 
       case "featured":
+        return groups.sort((a, b) => {
+          if (a.isFeatured !== b.isFeatured) {
+            return a.isFeatured ? -1 : 1;
+          }
+          return b.latestCreatedAt - a.latestCreatedAt;
+        });
+
       case "newest":
       default:
-        return items.sort((a, b) => {
-          const dateA = new Date(a.createdAt).getTime();
-          const dateB = new Date(b.createdAt).getTime();
-          return dateB - dateA;
-        });
+        return groups.sort((a, b) => b.latestCreatedAt - a.latestCreatedAt);
     }
   }, [filteredProducts, sortBy]);
 
-  // Calculate pagination
-  const totalPages = Math.ceil(sortedProducts.length / ITEMS_PER_PAGE);
+  // Group-level pagination: operate over groups so all variants of a design are NEVER split across pages
+  const totalPages = Math.ceil(sortedGroups.length / GROUPS_PER_PAGE);
   const safeCurrentPage = Math.min(Math.max(1, currentPage), Math.max(1, totalPages));
-  const startIndex = (safeCurrentPage - 1) * ITEMS_PER_PAGE;
-  const paginatedProducts = sortedProducts.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  const startIndex = (safeCurrentPage - 1) * GROUPS_PER_PAGE;
+  const pageGroups = sortedGroups.slice(startIndex, startIndex + GROUPS_PER_PAGE);
+  const paginatedProducts = pageGroups.flatMap((group) => group.variants);
 
   const handlePageChange = (newPage: number) => {
     if (newPage < 1 || newPage > totalPages) return;
@@ -179,7 +225,7 @@ export function ShopContainer({ initialProducts }: ShopContainerProps = {}) {
         {/* Search, Sort, and Dynamic Count Toolbar */}
         {!isLoading && !error && (
           <ShopToolbar
-            totalVisible={sortedProducts.length}
+            totalVisible={filteredProducts.length}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             sortBy={sortBy}
@@ -207,7 +253,7 @@ export function ShopContainer({ initialProducts }: ShopContainerProps = {}) {
         {!isLoading &&
           !error &&
           products.length > 0 &&
-          sortedProducts.length === 0 && (
+          filteredProducts.length === 0 && (
             <ShopEmptyState
               type={
                 sortBy === "featured" && !searchQuery.trim()
@@ -228,7 +274,7 @@ export function ShopContainer({ initialProducts }: ShopContainerProps = {}) {
         <div ref={gridTopRef} />
 
         {/* 5. Product Grid: Desktop 4-col, Tablet 3-col, Mobile 2-col */}
-        {!isLoading && !error && sortedProducts.length > 0 && (
+        {!isLoading && !error && filteredProducts.length > 0 && (
           <>
             <div
               aria-label="Products Catalogue"
@@ -247,8 +293,9 @@ export function ShopContainer({ initialProducts }: ShopContainerProps = {}) {
             <ShopPagination
               currentPage={safeCurrentPage}
               totalPages={totalPages}
-              totalItems={sortedProducts.length}
-              itemsPerPage={ITEMS_PER_PAGE}
+              totalItems={sortedGroups.length}
+              itemsPerPage={GROUPS_PER_PAGE}
+              itemLabel="designs"
               onPageChange={handlePageChange}
             />
           </>

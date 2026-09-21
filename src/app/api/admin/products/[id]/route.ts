@@ -96,6 +96,8 @@ export async function PUT(
       sizeStock,
       status,
       isFeatured,
+      productGroupId,
+      color,
     } = body;
 
     const updateFields: Record<string, any> = {};
@@ -196,6 +198,26 @@ export async function PUT(
 
     if (isFeatured !== undefined) {
       updateFields.isFeatured = Boolean(isFeatured);
+    }
+
+    if (color !== undefined) {
+      if (!color || typeof color !== "string" || !color.trim()) {
+        return NextResponse.json(
+          { success: false, error: "Color variant cannot be empty." },
+          { status: 400 }
+        );
+      }
+      updateFields.color = color.trim();
+    }
+
+    if (productGroupId !== undefined) {
+      if (!productGroupId || typeof productGroupId !== "string" || !productGroupId.trim()) {
+        return NextResponse.json(
+          { success: false, error: "Product group ID cannot be empty." },
+          { status: 400 }
+        );
+      }
+      updateFields.productGroupId = productGroupId.trim();
     }
 
     const updatedProduct = await Product.findByIdAndUpdate(

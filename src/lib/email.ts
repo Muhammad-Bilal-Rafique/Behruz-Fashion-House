@@ -1,4 +1,6 @@
 import { Resend } from "resend";
+import { PAYMENT_CONFIG } from "@/config/payment";
+import { getStoreSettings } from "@/lib/store-settings-server";
 
 const resendApiKey = process.env.RESEND_API_KEY?.trim();
 const resend = resendApiKey ? new Resend(resendApiKey) : null;
@@ -144,8 +146,10 @@ export async function sendOrderPlacedCustomerEmail(order: OrderEmailData): Promi
   const { finalRecipient, isTestOverride } = resolveRecipient(order.customer.email);
 
   try {
+    const settings = await getStoreSettings();
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-    const waNumber = "923297121703";
+    const waNumber = (settings.whatsappNumber || PAYMENT_CONFIG.whatsappNumber || "923354623733").replace(/\D/g, "");
+    const waDisplay = settings.whatsappDisplayNumber || PAYMENT_CONFIG.whatsappDisplayNumber || "0335-4623733";
     const waText = encodeURIComponent(
       `Hello Behruz Fashion House, I have placed Order #${order.orderNumber}. Here is my PKR ${order.pricing.advanceAmount.toLocaleString()} advance payment proof.`
     );
@@ -175,14 +179,71 @@ export async function sendOrderPlacedCustomerEmail(order: OrderEmailData): Promi
       </p>
 
       <!-- Advance Payment Instructions Box -->
-      <div style="background-color:#fff5f7;border:1px solid #ffe4e8;border-radius:2px;padding:18px;margin-bottom:24px;">
-        <h3 style="margin:0 0 8px;font-size:12px;color:#FF3154;text-transform:uppercase;letter-spacing:1px;font-weight:700;">Mandatory Advance Payment Instructions</h3>
+      <div style="background-color:#fff5f7;border:1px solid #ffe4e8;border-radius:4px;padding:18px;margin-bottom:24px;">
+        <h3 style="margin:0 0 8px;font-size:13px;color:#FF3154;text-transform:uppercase;letter-spacing:1px;font-weight:700;">Mandatory Advance Payment Instructions</h3>
         <p style="margin:0 0 14px;font-size:12px;color:#4b5563;line-height:1.6;">
-          Please transfer <strong>PKR ${order.pricing.advanceAmount.toLocaleString()}</strong> via EasyPaisa, JazzCash, or Online Bank Transfer and share the payment receipt screenshot on WhatsApp with your Order Reference: <strong>#${order.orderNumber}</strong>.
+          Please transfer your advance booking payment of <strong style="color:#FF3154;">PKR ${order.pricing.advanceAmount.toLocaleString()}</strong> to either of our verified accounts below, and share the receipt screenshot on WhatsApp with your Order Reference: <strong>#${order.orderNumber}</strong>.
         </p>
-        <a href="${waLink}" style="display:inline-block;background-color:#FF3154;color:#ffffff;padding:11px 22px;text-decoration:none;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;border-radius:2px;">
-          Send Receipt on WhatsApp &rarr;
-        </a>
+
+        <!-- Payment Accounts Card -->
+        <div style="background-color:#ffffff;border:1px solid #fed7df;border-radius:4px;padding:14px 16px;margin:12px 0 16px;">
+          <!-- 1. Mobile Wallet (EasyPaisa & JazzCash) -->
+          <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px dashed #e5e7eb;">
+            <div style="font-size:11px;font-weight:700;color:#059669;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;">
+              &#128241; Mobile Wallet (EasyPaisa / JazzCash / Raast)
+            </div>
+            <table width="100%" border="0" cellspacing="0" cellpadding="2" style="font-size:12px;">
+              <tr>
+                <td width="36%" style="color:#6b7280;padding:2px 0;">Account Title:</td>
+                <td style="font-weight:600;color:#111827;padding:2px 0;">${settings.walletAccountName}</td>
+              </tr>
+              <tr>
+                <td style="color:#6b7280;padding:2px 0;">Account Number:</td>
+                <td style="font-family:monospace,Courier,monospace;font-size:13px;font-weight:700;color:#111827;letter-spacing:0.5px;padding:2px 0;">${settings.walletDisplayNumber || settings.walletAccountNumber}</td>
+              </tr>
+            </table>
+          </div>
+
+          <!-- 2. Bank Transfer -->
+          <div>
+            <div style="font-size:11px;font-weight:700;color:#2563eb;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;">
+              &#127974; Online Bank Transfer (${settings.bankName})
+            </div>
+            <table width="100%" border="0" cellspacing="0" cellpadding="2" style="font-size:12px;">
+              <tr>
+                <td width="36%" style="color:#6b7280;padding:2px 0;">Bank Name:</td>
+                <td style="font-weight:600;color:#111827;padding:2px 0;">${settings.bankName}</td>
+              </tr>
+              <tr>
+                <td style="color:#6b7280;padding:2px 0;">Account Title:</td>
+                <td style="font-weight:600;color:#111827;padding:2px 0;">${settings.bankAccountName}</td>
+              </tr>
+              <tr>
+                <td style="color:#6b7280;padding:2px 0;">Account Number:</td>
+                <td style="font-family:monospace,Courier,monospace;font-size:13px;font-weight:700;color:#111827;letter-spacing:0.5px;padding:2px 0;">${settings.bankAccountNumber}</td>
+              </tr>
+              ${
+                settings.bankIban
+                  ? `
+              <tr>
+                <td style="color:#6b7280;padding:2px 0;">IBAN:</td>
+                <td style="font-family:monospace,Courier,monospace;font-size:11px;font-weight:600;color:#374151;padding:2px 0;">${settings.bankIban}</td>
+              </tr>
+              `
+                  : ""
+              }
+            </table>
+          </div>
+        </div>
+
+        <div style="text-align:center;margin-top:14px;">
+          <a href="${waLink}" style="display:inline-block;background-color:#FF3154;color:#ffffff;padding:12px 24px;text-decoration:none;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;border-radius:2px;">
+            Send Receipt on WhatsApp &rarr;
+          </a>
+          <div style="font-size:11px;color:#6b7280;margin-top:8px;">
+            Official WhatsApp: <strong>${waDisplay}</strong>
+          </div>
+        </div>
       </div>
 
       <!-- Order Summary -->

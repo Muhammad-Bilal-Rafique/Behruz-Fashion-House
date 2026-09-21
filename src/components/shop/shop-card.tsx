@@ -27,6 +27,8 @@ export interface ShopProduct {
   images: ShopProductImage[];
   status: "active" | "draft";
   isFeatured?: boolean;
+  productGroupId?: string;
+  color?: string;
   createdAt: string | Date;
   updatedAt?: string | Date;
 }
@@ -117,10 +119,12 @@ export function ShopCard({ product, priority = false }: ShopCardProps) {
             )}
           </div>
 
-          {/* Bottom-Left Fabric Badge (Matching Admin Card Preview) */}
+          {/* Bottom-Left Badges: Fabric */}
           {product.fabric && product.fabric.trim() && (
-            <div className="absolute bottom-2.5 left-2.5 z-10 bg-black/70 backdrop-blur-xs text-white text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-xs pointer-events-none font-medium">
-              {product.fabric}
+            <div className="absolute bottom-2.5 left-2.5 z-10 pointer-events-none max-w-[85%]">
+              <div className="bg-black/70 backdrop-blur-xs text-white text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-xs font-medium">
+                {product.fabric}
+              </div>
             </div>
           )}
 

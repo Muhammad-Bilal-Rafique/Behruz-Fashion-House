@@ -276,7 +276,7 @@ export default function TrackOrderPage() {
                 Have questions regarding delivery or advance verification?
               </span>
               <a
-                href={`https://wa.me/923297121703?text=Hi%20Behruz%20Fashion%20House,%20I%20have%20an%20inquiry%20regarding%20Order%20${order.orderNumber}`}
+                href={`https://wa.me/923354623733?text=Hi%20Behruz%20Fashion%20House,%20I%20have%20an%20inquiry%20regarding%20Order%20${order.orderNumber}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-4 py-2 bg-[#25D366] text-white text-xs font-medium uppercase tracking-wider rounded-xs hover:bg-[#25D366]/90 transition-colors"

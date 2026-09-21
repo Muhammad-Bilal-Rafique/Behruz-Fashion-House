@@ -51,6 +51,8 @@ async function getFullProduct(id: string): Promise<ShopProduct | null> {
       images: Array.isArray(p.images) ? p.images : [],
       status: p.status || "active",
       isFeatured: Boolean(p.isFeatured),
+      productGroupId: p.productGroupId || String(p._id),
+      color: p.color || "",
       createdAt: p.createdAt ? p.createdAt.toISOString() : new Date().toISOString(),
       updatedAt: p.updatedAt ? p.updatedAt.toISOString() : new Date().toISOString(),
     };
@@ -61,18 +63,36 @@ async function getFullProduct(id: string): Promise<ShopProduct | null> {
 }
 
 /**
- * Fetch 4 related active products server-side
+ * Fetch 4 related active products server-side (prioritizing other color variants of the same design)
  */
-async function getRelatedProducts(excludeId: string): Promise<ShopProduct[]> {
+async function getRelatedProducts(excludeId: string, productGroupId?: string): Promise<ShopProduct[]> {
   try {
     await connectDB();
-    const raw = await Product.find({
-      status: "active",
-      _id: { $ne: excludeId },
-    })
-      .sort({ createdAt: -1 })
-      .limit(4)
-      .lean();
+    let groupVariants: any[] = [];
+    if (productGroupId) {
+      groupVariants = await Product.find({
+        status: "active",
+        _id: { $ne: excludeId },
+        productGroupId: productGroupId,
+      })
+        .sort({ createdAt: -1 })
+        .lean();
+    }
+
+    const needed = Math.max(0, 4 - groupVariants.length);
+    let otherProducts: any[] = [];
+    if (needed > 0) {
+      const excludeIds = [excludeId, ...groupVariants.map((p: any) => p._id)];
+      otherProducts = await Product.find({
+        status: "active",
+        _id: { $nin: excludeIds },
+      })
+        .sort({ createdAt: -1 })
+        .limit(needed)
+        .lean();
+    }
+
+    const raw = [...groupVariants, ...otherProducts];
 
     return raw.map((p: any) => {
       const originalPrice = Number(p.originalPrice ?? p.price ?? 0);
@@ -92,6 +112,8 @@ async function getRelatedProducts(excludeId: string): Promise<ShopProduct[]> {
         images: Array.isArray(p.images) ? p.images : [],
         status: p.status || "active",
         isFeatured: Boolean(p.isFeatured),
+        productGroupId: p.productGroupId || String(p._id),
+        color: p.color || "",
         createdAt: p.createdAt ? p.createdAt.toISOString() : new Date().toISOString(),
         updatedAt: p.updatedAt ? p.updatedAt.toISOString() : new Date().toISOString(),
       };
@@ -132,10 +154,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ProductDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const [product, relatedProducts] = await Promise.all([
-    getFullProduct(id),
-    getRelatedProducts(id),
-  ]);
+  const product = await getFullProduct(id);
+  const relatedProducts = await getRelatedProducts(id, product?.productGroupId);
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-[#FF3154]/20 selection:text-[#FF3154]">

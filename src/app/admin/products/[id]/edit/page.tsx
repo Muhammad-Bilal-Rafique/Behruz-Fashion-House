@@ -54,6 +54,8 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
     discountedPrice: Number(p.discountedPrice ?? p.price ?? p.originalPrice ?? 0),
     description: p.description || "",
     fabric: p.fabric || "",
+    productGroupId: p.productGroupId || "",
+    color: p.color || "",
     sizes: Array.isArray(p.sizes) ? p.sizes : [],
     sizeStock: Array.isArray(p.sizeStock)
       ? p.sizeStock.map((s: any) => ({ size: String(s.size), stock: Number(s.stock) || 0 }))

@@ -22,6 +22,8 @@ export interface IProduct extends Document {
   status: "active" | "draft";
   isFeatured: boolean;
   fabric?: string;
+  productGroupId: string;
+  color: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -111,6 +113,17 @@ const ProductSchema = new Schema<IProduct>(
       trim: true,
       default: "",
     },
+    productGroupId: {
+      type: String,
+      required: [true, "Product group ID is required"],
+      trim: true,
+      index: true,
+    },
+    color: {
+      type: String,
+      required: [true, "Color is required"],
+      trim: true,
+    },
   },
   { timestamps: true }
 );
@@ -118,6 +131,7 @@ const ProductSchema = new Schema<IProduct>(
 // High-performance compound indexes for shop catalog and homepage queries
 ProductSchema.index({ status: 1, createdAt: -1 });
 ProductSchema.index({ status: 1, isFeatured: 1, createdAt: -1 });
+ProductSchema.index({ status: 1, productGroupId: 1, createdAt: -1 });
 
 export const Product: Model<IProduct> =
   (mongoose.models.Product as Model<IProduct>) ||

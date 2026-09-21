@@ -8,6 +8,7 @@ interface ShopPaginationProps {
   totalPages: number;
   totalItems: number;
   itemsPerPage: number;
+  itemLabel?: string;
   onPageChange: (page: number) => void;
 }
 
@@ -16,6 +17,7 @@ export function ShopPagination({
   totalPages,
   totalItems,
   itemsPerPage,
+  itemLabel = "designs",
   onPageChange,
 }: ShopPaginationProps) {
   if (totalPages <= 1) return null;
@@ -66,7 +68,7 @@ export function ShopPagination({
       <p className="text-xs text-muted-foreground font-light order-2 sm:order-1">
         Showing <span className="font-semibold text-foreground">{startItem}</span> to{" "}
         <span className="font-semibold text-foreground">{endItem}</span> of{" "}
-        <span className="font-semibold text-foreground">{totalItems}</span> creations
+        <span className="font-semibold text-foreground">{totalItems}</span> {itemLabel}
       </p>
 
       {/* Pagination controls */}

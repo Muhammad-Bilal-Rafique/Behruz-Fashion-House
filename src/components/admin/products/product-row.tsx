@@ -32,6 +32,8 @@ export interface SerializedProduct {
   discountedPrice: number;
   description: string;
   fabric?: string;
+  productGroupId?: string;
+  color?: string;
   sizes: string[];
   sizeStock?: { size: string; stock: number }[];
   images: { url: string; publicId: string; isCover: boolean }[];
@@ -232,6 +234,13 @@ export function ProductRow({ product }: ProductRowProps) {
               >
                 {product.name}
               </Link>
+
+              {/* Color Badge */}
+              {product.color && (
+                <span className="inline-flex items-center text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-xs bg-muted text-foreground border border-border/80">
+                  {product.color}
+                </span>
+              )}
 
               {/* Status Badge & Inline Toggle */}
               <button

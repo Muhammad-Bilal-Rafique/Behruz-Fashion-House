@@ -44,6 +44,8 @@ export async function GET(request: NextRequest) {
         originalPrice,
         discountedPrice,
         percentageOff,
+        productGroupId: p.productGroupId || "",
+        color: p.color || "",
       };
     });
 
@@ -81,6 +83,8 @@ export async function POST(request: NextRequest) {
     const description = (formData.get("description") as string)?.trim();
     const status = (formData.get("status") as string) || "active";
     const isFeatured = formData.get("isFeatured") === "true";
+    let productGroupId = (formData.get("productGroupId") as string)?.trim();
+    const color = (formData.get("color") as string)?.trim();
 
     // Handle sizes (can be JSON array string or individual form entries)
     let sizes: string[] = [];
@@ -128,6 +132,18 @@ export async function POST(request: NextRequest) {
         { success: false, error: "Product name is required." },
         { status: 400 }
       );
+    }
+
+    if (!color) {
+      return NextResponse.json(
+        { success: false, error: "Color variant is required." },
+        { status: 400 }
+      );
+    }
+
+    if (!productGroupId) {
+      const rand = Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 6);
+      productGroupId = `grp_${rand}`;
     }
 
     const originalPrice = Number(originalPriceStr);
@@ -206,6 +222,8 @@ export async function POST(request: NextRequest) {
       images: uploadedCloudinaryImages,
       status: status === "draft" ? "draft" : "active",
       isFeatured,
+      productGroupId,
+      color,
     });
 
     const percentageOff = calculateDiscountPercentage(originalPrice, discountedPrice);

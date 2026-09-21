@@ -13,11 +13,13 @@ import {
   TikTokIcon,
   FacebookIcon,
 } from "@/components/shared/social-icons";
+import { TopAnnouncementBar } from "@/components/shared/top-announcement-bar";
 
 export interface NavbarProps {
   cartCount?: number;
   wishlistCount?: number;
   className?: string;
+  showAnnouncement?: boolean;
 }
 
 const NAV_LINKS = [
@@ -31,6 +33,7 @@ export function Navbar({
   cartCount,
   wishlistCount,
   className = "",
+  showAnnouncement = true,
 }: NavbarProps) {
   const { totalQuantity, hasHydrated: isCartHydrated } = useCartHydrated();
   const { totalCount: wishlistTotal, hasHydrated: isWishlistHydrated } = useWishlistHydrated();
@@ -116,6 +119,8 @@ export function Navbar({
         isScrolled ? "shadow-xs" : ""
       } ${className}`}
     >
+      {showAnnouncement && <TopAnnouncementBar />}
+
       {/* ============================================================ */}
       {/* DESKTOP NAVBAR (Hidden on mobile < md)                         */}
       {/* ============================================================ */}

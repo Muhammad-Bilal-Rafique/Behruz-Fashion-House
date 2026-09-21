@@ -47,6 +47,8 @@ async function getShopProducts(): Promise<ShopProduct[]> {
         images: Array.isArray(p.images) ? p.images : [],
         status: p.status || "active",
         isFeatured: Boolean(p.isFeatured),
+        productGroupId: p.productGroupId || String(p._id),
+        color: p.color || "",
         createdAt: p.createdAt ? p.createdAt.toISOString() : new Date().toISOString(),
         updatedAt: p.updatedAt ? p.updatedAt.toISOString() : new Date().toISOString(),
       };
