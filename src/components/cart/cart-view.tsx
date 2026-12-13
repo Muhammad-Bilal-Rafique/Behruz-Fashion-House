@@ -168,7 +168,7 @@ export function CartView() {
                         alt={`${item.name} product image`}
                         fill
                         sizes="120px"
-                        className="object-cover object-top transition-transform hover:scale-105 duration-300"
+                        className="object-contain object-center bg-[#F7F7F7] transition-transform hover:scale-105 duration-300"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-[10px] text-muted-foreground p-1 text-center">

@@ -80,7 +80,7 @@ export function CheckoutSummary({
                     alt={item.name}
                     fill
                     sizes="80px"
-                    className="object-cover object-top"
+                    className="object-contain object-center bg-[#F7F7F7]"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-[10px] text-muted-foreground">

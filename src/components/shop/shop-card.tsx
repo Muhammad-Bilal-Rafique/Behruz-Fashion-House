@@ -97,7 +97,7 @@ export function ShopCard({ product, priority = false }: ShopCardProps) {
               fill
               priority={priority}
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              className="object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+              className="object-contain object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-muted/40 text-muted-foreground/60 text-xs">

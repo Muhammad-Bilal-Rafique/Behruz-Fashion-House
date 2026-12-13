@@ -277,7 +277,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                 fill
                 priority
                 sizes="(max-width: 1024px) 100vw, 58vw"
-                className="object-cover object-top transition-all duration-300"
+                className="object-contain object-center transition-all duration-300"
                 onError={() => setImageError(true)}
               />
             ) : (
@@ -359,7 +359,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                       alt={`${product.name} thumbnail ${idx + 1}`}
                       fill
                       sizes="120px"
-                      className="object-cover object-top"
+                      className="object-contain object-center bg-[#F7F7F7]"
                     />
                   </button>
                 );
