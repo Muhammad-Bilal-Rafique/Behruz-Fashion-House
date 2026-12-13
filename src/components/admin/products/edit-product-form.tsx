@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,6 +13,8 @@ import {
   Sparkles,
   Percent,
   CheckCircle2,
+  Upload,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -45,6 +47,52 @@ const AVAILABLE_SIZES = ["S", "M", "L", "XL"] as const;
 export function EditProductForm({ product }: EditProductFormProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    return () => {
+      if (imagePreviewUrl) {
+        URL.revokeObjectURL(imagePreviewUrl);
+      }
+    };
+  }, [imagePreviewUrl]);
+
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select a valid image file (JPG, PNG, WebP).");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Image size must be less than 10MB.");
+      e.target.value = "";
+      return;
+    }
+
+    if (imagePreviewUrl) {
+      URL.revokeObjectURL(imagePreviewUrl);
+    }
+
+    setSelectedImageFile(file);
+    setImagePreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handleCancelImageSelection = () => {
+    if (imagePreviewUrl) {
+      URL.revokeObjectURL(imagePreviewUrl);
+    }
+    setSelectedImageFile(null);
+    setImagePreviewUrl(null);
+    if (imageInputRef.current) {
+      imageInputRef.current.value = "";
+    }
+  };
 
   // Initialize sizeStock map
   const initialStockMap: Record<string, number> = {};
@@ -162,11 +210,23 @@ export function EditProductForm({ product }: EditProductFormProps) {
         isFeatured: Boolean(data.isFeatured),
       };
 
-      const res = await fetch(`/api/admin/products/${product._id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      let res: Response;
+      if (selectedImageFile) {
+        const formData = new FormData();
+        formData.append("payload", JSON.stringify(payload));
+        formData.append("image", selectedImageFile);
+
+        res = await fetch(`/api/admin/products/${product._id}`, {
+          method: "PUT",
+          body: formData,
+        });
+      } else {
+        res = await fetch(`/api/admin/products/${product._id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+      }
 
       const result = await res.json();
 
@@ -516,7 +576,49 @@ export function EditProductForm({ product }: EditProductFormProps) {
                 Current photographs stored in Cloudinary
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageSelect}
+                className="hidden"
+                aria-label="Select replacement product image"
+              />
+
+              {imagePreviewUrl && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-primary">
+                      New Image Preview
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleCancelImageSelection}
+                      disabled={isSubmitting}
+                      className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                    >
+                      <X className="w-3.5 h-3.5 mr-1" />
+                      Cancel Selection
+                    </Button>
+                  </div>
+                  <div className="relative aspect-3/4 w-full max-w-[200px] rounded-xs overflow-hidden bg-muted border-2 border-primary">
+                    <Image
+                      src={imagePreviewUrl}
+                      alt="New product image preview"
+                      fill
+                      sizes="200px"
+                      className="object-cover object-top"
+                    />
+                    <span className="absolute bottom-1.5 left-1.5 text-[9px] font-bold uppercase tracking-wider bg-primary text-white px-1.5 py-0.5 rounded-xs">
+                      New Cover
+                    </span>
+                  </div>
+                </div>
+              )}
+
               {product.images && product.images.length > 0 ? (
                 <div className="grid grid-cols-2 gap-2">
                   {product.images.map((img, idx) => (
@@ -529,7 +631,7 @@ export function EditProductForm({ product }: EditProductFormProps) {
                         alt={`Product image ${idx + 1}`}
                         fill
                         sizes="(max-width: 768px) 120px, 150px"
-                        className="object-cover"
+                        className="object-cover object-top"
                       />
                       {img.isCover && (
                         <span className="absolute bottom-1.5 left-1.5 text-[9px] font-bold uppercase tracking-wider bg-black/75 text-white px-1.5 py-0.5 rounded-xs">
@@ -544,6 +646,18 @@ export function EditProductForm({ product }: EditProductFormProps) {
                   No images attached
                 </div>
               )}
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => imageInputRef.current?.click()}
+                disabled={isSubmitting}
+                className="w-full rounded-xs text-xs cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5 mr-1.5" />
+                {selectedImageFile ? "Choose Another Image" : "Replace Image"}
+              </Button>
             </CardContent>
           </Card>
         </div>

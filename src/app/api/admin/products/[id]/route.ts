@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
 import connectDB from "@/lib/connect";
 import Product from "@/models/Product";
-import { deleteFromCloudinary } from "@/lib/cloudinary";
+import { uploadToCloudinary, deleteFromCloudinary } from "@/lib/cloudinary";
 import { calculateDiscountPercentage } from "@/lib/utils";
 
 // Helper to validate ObjectId
@@ -84,7 +84,24 @@ export async function PUT(
     }
 
     await connectDB();
-    const body = await request.json();
+
+    let body: Record<string, any> = {};
+    let replacementImageFile: File | null = null;
+
+    const contentType = request.headers.get("content-type") || "";
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await request.formData();
+      const payloadRaw = formData.get("payload") as string | null;
+      if (payloadRaw) {
+        body = JSON.parse(payloadRaw);
+      }
+      const file = formData.get("image");
+      if (file instanceof File && file.size > 0) {
+        replacementImageFile = file;
+      }
+    } else {
+      body = await request.json();
+    }
 
     const {
       name,
@@ -220,17 +237,88 @@ export async function PUT(
       updateFields.productGroupId = productGroupId.trim();
     }
 
-    const updatedProduct = await Product.findByIdAndUpdate(
-      id,
-      { $set: updateFields },
-      { new: true, runValidators: true }
-    ).lean();
+    let oldPublicIdToDelete: string | null = null;
+    let newlyUploadedPublicId: string | null = null;
+
+    if (replacementImageFile) {
+      if (!replacementImageFile.type.startsWith("image/")) {
+        return NextResponse.json(
+          { success: false, error: "Uploaded file must be a valid image." },
+          { status: 400 }
+        );
+      }
+      if (replacementImageFile.size > 10 * 1024 * 1024) {
+        return NextResponse.json(
+          { success: false, error: "Image size must be less than 10MB." },
+          { status: 400 }
+        );
+      }
+
+      const existingProduct = await Product.findById(id).lean();
+      if (!existingProduct) {
+        return NextResponse.json(
+          { success: false, error: "Product not found." },
+          { status: 404 }
+        );
+      }
+
+      const existingImages = Array.isArray((existingProduct as any).images)
+        ? [...(existingProduct as any).images]
+        : [];
+      const coverIndex = existingImages.findIndex((img: any) => img.isCover);
+      const targetIndex = coverIndex >= 0 ? coverIndex : 0;
+      oldPublicIdToDelete = existingImages[targetIndex]?.publicId || null;
+
+      const bytes = await replacementImageFile.arrayBuffer();
+      const buffer = Buffer.from(bytes);
+      const uploaded = await uploadToCloudinary(buffer, "behruz-fashion/products");
+      newlyUploadedPublicId = uploaded.public_id;
+
+      const newImageEntry = {
+        url: uploaded.secure_url,
+        publicId: uploaded.public_id,
+        isCover: existingImages[targetIndex]?.isCover ?? true,
+      };
+
+      if (existingImages.length > 0) {
+        existingImages[targetIndex] = newImageEntry;
+        updateFields.images = existingImages;
+      } else {
+        updateFields.images = [newImageEntry];
+      }
+    }
+
+    let updatedProduct: any;
+    try {
+      updatedProduct = await Product.findByIdAndUpdate(
+        id,
+        { $set: updateFields },
+        { new: true, runValidators: true }
+      ).lean();
+    } catch (dbErr) {
+      if (newlyUploadedPublicId) {
+        await deleteFromCloudinary(newlyUploadedPublicId);
+      }
+      throw dbErr;
+    }
 
     if (!updatedProduct) {
+      if (newlyUploadedPublicId) {
+        await deleteFromCloudinary(newlyUploadedPublicId);
+      }
       return NextResponse.json(
         { success: false, error: "Product not found." },
         { status: 404 }
       );
+    }
+
+    // Only after DB update succeeds, delete the old image from Cloudinary
+    if (oldPublicIdToDelete && oldPublicIdToDelete !== newlyUploadedPublicId) {
+      try {
+        await deleteFromCloudinary(oldPublicIdToDelete);
+      } catch (deleteErr) {
+        console.error("Failed to delete old Cloudinary image:", deleteErr);
+      }
     }
 
     const p = updatedProduct as any;
