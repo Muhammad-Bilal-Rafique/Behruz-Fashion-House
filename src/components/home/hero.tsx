@@ -12,6 +12,7 @@ export interface HeroData {
   buttonText?: string;
   button2Text?: string;
   imageUrl?: string;
+  mobileImageUrl?: string;
 }
 
 interface HeroProps {
@@ -26,6 +27,7 @@ export function Hero({ data }: HeroProps) {
   const buttonText = data?.buttonText || "Shop Collection";
   const button2Text = data?.button2Text || "Explore New Arrivals";
   const imageUrl = data?.imageUrl || "/hero-desktop.jpg";
+  const mobileImageUrl = data?.mobileImageUrl || imageUrl;
 
   const fadeInUp: Variants = {
     hidden: { opacity: 0, y: 20 },
@@ -49,25 +51,38 @@ export function Hero({ data }: HeroProps) {
   return (
     <section
       aria-label="Behruz Fashion House Hero Showcase"
-      className="relative w-full md:h-[calc(100vh-5rem)] md:min-h-[640px] flex flex-col md:flex-row md:items-center overflow-hidden bg-white md:bg-neutral-950"
+      className="relative w-full md:aspect-[16/9] md:min-h-[460px] md:max-h-[calc(100vh-5rem)] flex flex-col md:flex-row md:items-center overflow-hidden bg-white md:bg-neutral-950"
     >
       {/* ============================================================ */}
-      {/* 1. HERO IMAGE: UNCROPPED ON MOBILE, FULL-SCREEN ON DESKTOP    */}
+      {/* 1. HERO IMAGE: NATURAL ASPECT ON MOBILE, FULL-BLEED DESKTOP   */}
       {/* ============================================================ */}
-      <div className="relative w-full aspect-[4/3] xs:aspect-[16/10] sm:aspect-[2/1] md:aspect-auto md:absolute md:inset-0 z-0 overflow-hidden bg-white md:bg-neutral-950 flex-shrink-0">
-        {/* Hero image: uncropped on mobile (object-contain), full-screen on desktop (object-cover) */}
+      {/* Mobile image: preserves natural aspect ratio without cropping */}
+      <div className="relative w-full md:hidden z-0 overflow-hidden bg-white flex-shrink-0">
+        <Image
+          src={mobileImageUrl}
+          alt="Behruz Fashion House - Premium Pakistani Haute Couture"
+          width={1200}
+          height={1500}
+          priority
+          sizes="100vw"
+          className="w-full h-auto block object-cover object-top"
+        />
+      </div>
+
+      {/* Desktop / Laptop image: object-top keeps faces/heads uncropped */}
+      <div className="hidden md:block md:absolute md:inset-0 z-0 overflow-hidden bg-neutral-950">
         <Image
           src={imageUrl}
           alt="Behruz Fashion House - Premium Pakistani Haute Couture"
           fill
           priority
-          sizes="(max-width: 768px) 100vw, 100vw"
-          className="object-contain md:object-cover object-center z-10"
+          sizes="100vw"
+          className="object-cover object-top z-10"
         />
 
-        {/* Cinematic Desktop Overlay - keeps the whole image visible across full screen */}
+        {/* Cinematic Desktop Overlay */}
         <div
-          className="hidden md:block absolute inset-0 z-20 bg-gradient-to-r from-black/75 via-black/35 via-45% to-black/15 pointer-events-none"
+          className="absolute inset-0 z-20 bg-gradient-to-r from-black/75 via-black/35 via-45% to-black/15 pointer-events-none"
           aria-hidden="true"
         />
       </div>

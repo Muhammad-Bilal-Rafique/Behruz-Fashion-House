@@ -87,9 +87,9 @@ export function ShopCard({ product, priority = false }: ShopCardProps) {
         aria-label={`View details for ${product.name}, priced at ${formattedDiscountedPrice}`}
       >
         {/* ======================================================== */}
-        {/* Product Image Container (3:4 Portrait Ratio)             */}
+        {/* Product Image Container (2:3 Portrait Ratio for full-length models) */}
         {/* ======================================================== */}
-        <div className="relative w-full aspect-[3/4] overflow-hidden rounded-xs bg-[#F7F7F7] border border-border/50">
+        <div className="relative w-full aspect-[2/3] overflow-hidden rounded-xs bg-[#F7F7F7] border border-border/50">
           {imageUrl ? (
             <Image
               src={imageUrl}
@@ -97,7 +97,7 @@ export function ShopCard({ product, priority = false }: ShopCardProps) {
               fill
               priority={priority}
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+              className="object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-muted/40 text-muted-foreground/60 text-xs">

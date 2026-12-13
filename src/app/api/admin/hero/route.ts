@@ -41,6 +41,7 @@ export async function PUT(request: NextRequest) {
     const buttonText = formData.get("buttonText") as string;
     const button2Text = (formData.get("button2Text") as string) || "Explore New Arrivals";
     const imageFile = formData.get("image") as File | null;
+    const mobileImageFile = formData.get("mobileImage") as File | null;
 
     if (!heading || !description || !buttonText) {
       return NextResponse.json(
@@ -55,10 +56,13 @@ export async function PUT(request: NextRequest) {
     }
 
     const oldPublicId = hero.imagePublicId;
+    const oldMobilePublicId = hero.mobileImagePublicId;
     let newImageUrl = hero.imageUrl;
     let newPublicId = hero.imagePublicId;
+    let newMobileImageUrl = hero.mobileImageUrl || "";
+    let newMobilePublicId = hero.mobileImagePublicId || "";
 
-    // 1. If a new image was selected, upload to Cloudinary first
+    // 1. If a new desktop image was selected, upload to Cloudinary first
     if (imageFile && imageFile.size > 0) {
       const bytes = await imageFile.arrayBuffer();
       const buffer = Buffer.from(bytes);
@@ -68,6 +72,16 @@ export async function PUT(request: NextRequest) {
       newPublicId = uploaded.public_id;
     }
 
+    // 1b. If a new mobile image was selected, upload to Cloudinary
+    if (mobileImageFile && mobileImageFile.size > 0) {
+      const bytes = await mobileImageFile.arrayBuffer();
+      const buffer = Buffer.from(bytes);
+
+      const uploaded = await uploadToCloudinary(buffer, "behruz-fashion/hero");
+      newMobileImageUrl = uploaded.secure_url;
+      newMobilePublicId = uploaded.public_id;
+    }
+
     // 2. Save new data to MongoDB
     hero.heading = heading;
     hero.description = description;
@@ -75,11 +89,16 @@ export async function PUT(request: NextRequest) {
     hero.button2Text = button2Text;
     hero.imageUrl = newImageUrl;
     hero.imagePublicId = newPublicId;
+    hero.mobileImageUrl = newMobileImageUrl;
+    hero.mobileImagePublicId = newMobilePublicId;
     await hero.save();
 
-    // 3. Only after MongoDB saves successfully, delete the old image
+    // 3. Only after MongoDB saves successfully, delete the old images
     if (imageFile && imageFile.size > 0 && oldPublicId && oldPublicId !== newPublicId) {
       await deleteFromCloudinary(oldPublicId);
+    }
+    if (mobileImageFile && mobileImageFile.size > 0 && oldMobilePublicId && oldMobilePublicId !== newMobilePublicId) {
+      await deleteFromCloudinary(oldMobilePublicId);
     }
 
     revalidatePath("/");

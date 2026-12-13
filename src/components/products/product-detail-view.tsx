@@ -268,8 +268,8 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         {/* LEFT: Image Gallery (7 cols on desktop)                  */}
         {/* ======================================================== */}
         <div className="lg:col-span-7 space-y-4">
-          {/* Main Large Display Image (3:4 ratio) */}
-          <div className="relative aspect-[3/4] w-full rounded-xs overflow-hidden bg-[#F7F7F7] border border-border/60 shadow-2xs">
+          {/* Main Large Display Image (2:3 ratio for full-length couture) */}
+          <div className="relative aspect-[2/3] w-full rounded-xs overflow-hidden bg-[#F7F7F7] border border-border/60 shadow-2xs">
             {currentImage?.url && !imageError ? (
               <Image
                 src={currentImage.url}
@@ -277,7 +277,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                 fill
                 priority
                 sizes="(max-width: 1024px) 100vw, 58vw"
-                className="object-cover object-center transition-all duration-300"
+                className="object-cover object-top transition-all duration-300"
                 onError={() => setImageError(true)}
               />
             ) : (
@@ -359,7 +359,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                       alt={`${product.name} thumbnail ${idx + 1}`}
                       fill
                       sizes="120px"
-                      className="object-cover object-center"
+                      className="object-cover object-top"
                     />
                   </button>
                 );

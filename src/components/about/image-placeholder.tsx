@@ -47,7 +47,7 @@ export function EditorialImagePlaceholder({
           fill
           priority={priority}
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 40vw"
-          className="object-cover object-center transition-transform duration-700 ease-out hover:scale-[1.03]"
+          className="object-cover object-top transition-transform duration-700 ease-out hover:scale-[1.03]"
         />
       </div>
     );

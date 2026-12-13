@@ -30,6 +30,14 @@ const HeroSchema = new Schema(
       type: String,
       default: "",
     },
+    mobileImageUrl: {
+      type: String,
+      default: "",
+    },
+    mobileImagePublicId: {
+      type: String,
+      default: "",
+    },
   },
   { timestamps: true, strict: false }
 );
